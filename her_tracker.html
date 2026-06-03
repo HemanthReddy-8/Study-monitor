@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Group 1 Study Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #1D9E75; --green-light: #E1F5EE; --green-dark: #0F6E56;
+    --amber: #BA7517; --amber-light: #FAEEDA;
+    --purple-light: #EEEDFE; --purple-dark: #3C3489;
+    --blue-light: #E6F1FB; --blue: #185FA5;
+    --coral-light: #FAECE7; --coral: #993C1D;
+    --gray-light: #F1EFE8; --gray: #5F5E5A;
+    --bg: #F7F5F0; --card: #FFFFFF;
+    --text: #1a1a18; --text-muted: #6b6a65;
+    --border: rgba(0,0,0,0.08); --radius: 14px; --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+
+  .header { background: var(--text); color: #fff; padding: 28px 20px 22px; position: relative; overflow: hidden; }
+  .header::before { content: ''; position: absolute; top: -30px; right: -30px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.05); }
+  .header-label { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.5); margin-bottom: 4px; }
+  .header-title { font-family: 'DM Serif Display', serif; font-size: 24px; color: #fff; }
+  .header-date { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 6px; }
+  .sync-status { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: rgba(255,255,255,0.6); }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #aaa; flex-shrink: 0; transition: background 0.3s; }
+  .sync-dot.synced { background: #4ade80; }
+  .sync-dot.syncing { background: #facc15; animation: pulse 1s infinite; }
+  .sync-dot.error { background: #f87171; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .setup-banner { background: #fff3cd; border-left: 3px solid #BA7517; margin: 14px 20px 0; padding: 12px 14px; border-radius: var(--radius-sm); }
+  .setup-banner p { font-size: 13px; color: #633806; line-height: 1.5; }
+  .setup-banner input { width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid rgba(0,0,0,0.15); border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text); background: #fff; }
+  .setup-banner button { margin-top: 8px; width: 100%; padding: 9px; border: none; border-radius: var(--radius-sm); background: var(--text); color: #fff; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; }
+
+  .progress-section { padding: 16px 20px 0; }
+  .progress-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .progress-text { font-size: 13px; color: var(--text-muted); }
+  .progress-pct { font-size: 18px; font-weight: 600; }
+  .progress-track { background: rgba(0,0,0,0.08); border-radius: 99px; height: 7px; overflow: hidden; }
+  .progress-fill { height: 7px; border-radius: 99px; background: var(--green); transition: width 0.5s cubic-bezier(0.4,0,0.2,1); width: 0%; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; padding: 14px 20px; }
+  .stat-card { background: var(--card); border-radius: var(--radius-sm); padding: 12px 10px; text-align: center; border: 1px solid var(--border); }
+  .stat-num { font-size: 22px; font-weight: 600; }
+  .stat-lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .section-label { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); padding: 4px 20px 8px; font-weight: 500; }
+  .slots-list { padding: 0 20px; display: flex; flex-direction: column; gap: 8px; }
+
+  .slot-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 13px 14px; display: flex; align-items: center; gap: 12px; transition: transform 0.15s; }
+  .slot-card:active { transform: scale(0.98); }
+  .slot-card.done { border-color: var(--green); background: var(--green-light); }
+  .slot-card.skip { border-color: var(--amber); background: var(--amber-light); }
+
+  .slot-dot { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,0.12); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; background: var(--bg); transition: all 0.2s; }
+  .slot-card.done .slot-dot { background: var(--green); border-color: var(--green); color: #fff; }
+  .slot-card.skip .slot-dot { background: var(--amber); border-color: var(--amber); color: #fff; }
+
+  .slot-info { flex: 1; min-width: 0; }
+  .slot-name { font-size: 14px; font-weight: 500; }
+  .slot-card.done .slot-name { color: var(--green-dark); }
+  .slot-card.skip .slot-name { color: var(--amber); }
+  .slot-time { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .slot-card.done .slot-time, .slot-card.skip .slot-time { opacity: 0.75; }
+  .slot-card.done .slot-time { color: var(--green-dark); }
+  .slot-card.skip .slot-time { color: var(--amber); }
+
+  .slot-tag { font-size: 10px; font-weight: 500; letter-spacing: 0.5px; padding: 3px 8px; border-radius: 99px; margin-top: 5px; display: inline-block; }
+  .tag-general, .tag-break { background: var(--gray-light); color: var(--gray); }
+  .tag-class { background: #FBEAF0; color: #72243E; }
+  .tag-polity { background: var(--purple-light); color: var(--purple-dark); }
+  .tag-economy { background: var(--blue-light); color: var(--blue); }
+  .tag-reasoning { background: var(--coral-light); color: var(--coral); }
+
+  .slot-actions { display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
+  .act { font-size: 11px; padding: 4px 10px; border-radius: 99px; border: 1px solid rgba(0,0,0,0.12); background: transparent; color: var(--text-muted); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.15s; }
+  .act:hover { background: rgba(0,0,0,0.05); }
+  .act.done-act { border-color: var(--green); color: var(--green-dark); }
+  .act.skip-act { border-color: var(--amber); color: var(--amber); }
+
+  .note-section { padding: 14px 20px 0; }
+  .note-box { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
+  .note-label { font-size: 12px; font-weight: 500; color: var(--text-muted); padding: 10px 14px 0; }
+  .note-input { width: 100%; border: none; outline: none; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text); background: transparent; padding: 6px 14px 12px; resize: none; min-height: 60px; }
+  .note-input::placeholder { color: rgba(0,0,0,0.25); }
+
+  .bottom-section { padding: 14px 20px 0; display: flex; flex-direction: column; gap: 10px; }
+  .reset-btn { width: 100%; padding: 12px; border-radius: var(--radius); border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer; }
+
+  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--text); color: #fff; font-size: 13px; padding: 10px 20px; border-radius: 99px; transition: transform 0.3s cubic-bezier(0.4,0,0.2,1); z-index: 999; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-label">Group 1 Exam Prep</div>
+  <div class="header-title">Daily Tracker</div>
+  <div class="header-date" id="headerDate"></div>
+  <div class="sync-status">
+    <div class="sync-dot" id="syncDot"></div>
+    <span id="syncText">Not connected</span>
+  </div>
+</div>
+
+<div id="setupBanner" class="setup-banner" style="display:none;">
+  <p>📋 Paste the <strong>Web App URL</strong> your friend gave you to connect this tracker:</p>
+  <input type="text" id="urlInput" placeholder="https://script.google.com/macros/s/..." />
+  <button onclick="saveUrl()">Connect Tracker</button>
+</div>
+
+<div class="progress-section">
+  <div class="progress-meta">
+    <span class="progress-text" id="progressText">0 of 9 slots done</span>
+    <span class="progress-pct" id="progressPct">0%</span>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-card"><div class="stat-num" id="statDone">0</div><div class="stat-lbl">Completed</div></div>
+  <div class="stat-card"><div class="stat-num" id="statHrs">0h</div><div class="stat-lbl">Study time</div></div>
+  <div class="stat-card"><div class="stat-num" id="statSkip">0</div><div class="stat-lbl">Skipped</div></div>
+</div>
+
+<div class="section-label">Today's schedule</div>
+<div class="slots-list" id="slotsList"></div>
+
+<div class="note-section">
+  <div class="note-box">
+    <div class="note-label">Notes for today</div>
+    <textarea class="note-input" id="noteInput" placeholder="Any doubts, topics covered, how you felt..."></textarea>
+  </div>
+</div>
+
+<div class="bottom-section">
+  <button class="reset-btn" onclick="resetDay()">Reset today's progress</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SLOTS = [
+  { id:'s1', time:'6:00 – 7:00 AM', name:'Revision + Newspaper', tag:'general', tagLabel:'General', mins:60 },
+  { id:'s2', time:'8:30 AM – 12:00 PM', name:'RC Reddy class', tag:'class', tagLabel:'Coaching', mins:210 },
+  { id:'s3', time:'12:00 – 2:30 PM', name:'Lunch & rest break', tag:'break', tagLabel:'Break', mins:0 },
+  { id:'s4', time:'2:30 – 3:15 PM', name:'Polity notes', tag:'polity', tagLabel:'Polity', mins:45 },
+  { id:'s5', time:'3:15 – 4:45 PM', name:'Polity – Lakshmikanth', tag:'polity', tagLabel:'Polity', mins:90 },
+  { id:'s6', time:'5:00 – 5:45 PM', name:'Economy notes', tag:'economy', tagLabel:'Economy', mins:45 },
+  { id:'s7', time:'5:45 – 7:30 PM', name:'Economy NCERT', tag:'economy', tagLabel:'Economy', mins:105 },
+  { id:'s8', time:'7:30 – 8:30 PM', name:'Dinner break', tag:'break', tagLabel:'Break', mins:0 },
+  { id:'s9', time:'8:30 – 10:30 PM', name:'Reasoning & Aptitude', tag:'reasoning', tagLabel:'Reasoning', mins:120 },
+];
+
+let state = { slots: {}, note: '' };
+SLOTS.forEach(s => state.slots[s.id] = 'pending');
+
+let WEB_APP_URL = localStorage.getItem('g1_webapp_url') || '';
+let syncTimer = null;
+
+function saveUrl() {
+  const val = document.getElementById('urlInput').value.trim();
+  if (!val.startsWith('https://script.google.com')) { showToast('Invalid URL — paste the correct link'); return; }
+  WEB_APP_URL = val;
+  localStorage.setItem('g1_webapp_url', val);
+  document.getElementById('setupBanner').style.display = 'none';
+  syncNow();
+}
+
+function setSyncStatus(status, text) {
+  const dot = document.getElementById('syncDot');
+  dot.className = 'sync-dot ' + status;
+  document.getElementById('syncText').textContent = text;
+}
+
+async function syncNow() {
+  if (!WEB_APP_URL) { setSyncStatus('error', 'Not connected'); return; }
+  setSyncStatus('syncing', 'Saving...');
+  const done = SLOTS.filter(s => state.slots[s.id] === 'done');
+  const mins = done.reduce((a,s) => a + s.mins, 0);
+  const pct = Math.round(done.length / SLOTS.length * 100);
+  try {
+    const url = WEB_APP_URL +
+      '?action=save' +
+      '&slots=' + encodeURIComponent(JSON.stringify(state.slots)) +
+      '&note=' + encodeURIComponent(state.note) +
+      '&totalDone=' + done.length +
+      '&totalHrs=' + (Math.round(mins/60*10)/10) +
+      '&completion=' + pct;
+    await fetch(url, { method: 'GET', mode: 'no-cors' });
+    const now = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    setSyncStatus('synced', 'Saved at ' + now);
+  } catch(e) {
+    setSyncStatus('error', 'Sync failed — check connection');
+  }
+}
+
+function scheduleSyncDebounce() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 1500);
+}
+
+function mark(id, status) {
+  state.slots[id] = status;
+  render();
+  scheduleSyncDebounce();
+}
+
+function render() {
+  const list = document.getElementById('slotsList');
+  list.innerHTML = '';
+  SLOTS.forEach(sl => {
+    const st = state.slots[sl.id] || 'pending';
+    const card = document.createElement('div');
+    card.className = 'slot-card' + (st === 'done' ? ' done' : st === 'skip' ? ' skip' : '');
+    const icon = st === 'done' ? '✓' : st === 'skip' ? '–' : '';
+    card.innerHTML = `
+      <div class="slot-dot">${icon}</div>
+      <div class="slot-info">
+        <div class="slot-name">${sl.name}</div>
+        <div class="slot-time">${sl.time}</div>
+        <span class="slot-tag tag-${sl.tag}">${sl.tagLabel}</span>
+      </div>
+      <div class="slot-actions">
+        <button class="act done-act" onclick="mark('${sl.id}','done')">Done ✓</button>
+        <button class="act skip-act" onclick="mark('${sl.id}','skip')">Skip</button>
+        ${st !== 'pending' ? `<button class="act" onclick="mark('${sl.id}','pending')">Reset</button>` : ''}
+      </div>`;
+    list.appendChild(card);
+  });
+  updateStats();
+}
+
+function updateStats() {
+  const done = SLOTS.filter(s => state.slots[s.id] === 'done');
+  const skip = SLOTS.filter(s => state.slots[s.id] === 'skip').length;
+  const mins = done.reduce((a,s) => a + s.mins, 0);
+  const pct = Math.round(done.length / SLOTS.length * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = done.length + ' of ' + SLOTS.length + ' slots done';
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('statDone').textContent = done.length;
+  document.getElementById('statHrs').textContent = Math.round(mins/60*10)/10 + 'h';
+  document.getElementById('statSkip').textContent = skip;
+}
+
+function resetDay() {
+  if (confirm('Reset all progress for today?')) {
+    SLOTS.forEach(sl => state.slots[sl.id] = 'pending');
+    document.getElementById('noteInput').value = '';
+    state.note = '';
+    render();
+    syncNow();
+    showToast('Progress reset ✓');
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+document.getElementById('noteInput').addEventListener('input', function() {
+  state.note = this.value;
+  scheduleSyncDebounce();
+});
+
+document.getElementById('headerDate').textContent = new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+if (!WEB_APP_URL) {
+  document.getElementById('setupBanner').style.display = 'block';
+  setSyncStatus('error', 'Not connected — paste URL above');
+} else {
+  setSyncStatus('synced', 'Connected');
+}
+
+render();
+</script>
+</body>
+</html>

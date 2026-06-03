@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Monitor Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #1D9E75; --green-light: #E1F5EE; --green-dark: #0F6E56;
+    --amber: #BA7517; --amber-light: #FAEEDA;
+    --purple-light: #EEEDFE; --purple-dark: #3C3489;
+    --blue-light: #E6F1FB; --blue: #185FA5;
+    --coral-light: #FAECE7; --coral: #993C1D;
+    --gray-light: #F1EFE8; --gray: #5F5E5A;
+    --bg: #F7F5F0; --card: #FFFFFF;
+    --text: #1a1a18; --text-muted: #6b6a65;
+    --border: rgba(0,0,0,0.08); --radius: 14px; --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+
+  .header { background: #26215C; color: #fff; padding: 28px 20px 22px; position: relative; overflow: hidden; }
+  .header::before { content: ''; position: absolute; top: -30px; right: -30px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,0.05); }
+  .header-label { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.45); margin-bottom: 4px; }
+  .header-title { font-family: 'DM Serif Display', serif; font-size: 24px; color: #fff; }
+  .header-sub { font-size: 13px; color: rgba(255,255,255,0.55); margin-top: 5px; }
+  .last-refresh { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 8px; }
+
+  .setup-banner { background: #fff3cd; border-left: 3px solid #BA7517; margin: 14px 20px 0; padding: 12px 14px; border-radius: var(--radius-sm); }
+  .setup-banner p { font-size: 13px; color: #633806; line-height: 1.5; }
+  .setup-banner input { width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid rgba(0,0,0,0.15); border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text); background: #fff; }
+  .setup-banner button { margin-top: 8px; width: 100%; padding: 9px; border: none; border-radius: var(--radius-sm); background: #26215C; color: #fff; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; }
+
+  .refresh-bar { padding: 12px 20px 0; }
+  .refresh-btn { width: 100%; padding: 11px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.15s; }
+  .refresh-btn:hover { background: var(--gray-light); }
+  .refresh-btn.loading { opacity: 0.6; pointer-events: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin { display: inline-block; animation: spin 1s linear infinite; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; padding: 14px 20px; }
+  .stat-card { background: var(--card); border-radius: var(--radius-sm); padding: 14px 12px; text-align: center; border: 1px solid var(--border); }
+  .stat-num { font-size: 26px; font-weight: 600; }
+  .stat-lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .progress-section { padding: 0 20px 14px; }
+  .progress-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .progress-text { font-size: 13px; color: var(--text-muted); }
+  .progress-pct { font-size: 18px; font-weight: 600; }
+  .progress-track { background: rgba(0,0,0,0.08); border-radius: 99px; height: 8px; overflow: hidden; }
+  .progress-fill { height: 8px; border-radius: 99px; background: var(--green); transition: width 0.6s cubic-bezier(0.4,0,0.2,1); width: 0%; }
+
+  .section-label { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); padding: 4px 20px 8px; font-weight: 500; }
+  .slots-list { padding: 0 20px; display: flex; flex-direction: column; gap: 8px; }
+
+  .slot-row { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+  .slot-row.done { border-color: var(--green); background: var(--green-light); }
+  .slot-row.skip { border-color: var(--amber); background: var(--amber-light); }
+  .slot-row.pending { opacity: 0.6; }
+
+  .status-pill { font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 99px; flex-shrink: 0; }
+  .pill-done { background: var(--green); color: #fff; }
+  .pill-skip { background: var(--amber); color: #fff; }
+  .pill-pending { background: rgba(0,0,0,0.08); color: var(--text-muted); }
+
+  .slot-info { flex: 1; min-width: 0; }
+  .slot-name { font-size: 14px; font-weight: 500; }
+  .slot-row.done .slot-name { color: var(--green-dark); }
+  .slot-row.skip .slot-name { color: var(--amber); }
+  .slot-time { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .slot-tag { font-size: 10px; font-weight: 500; padding: 2px 8px; border-radius: 99px; margin-top: 4px; display: inline-block; }
+  .tag-general, .tag-break { background: var(--gray-light); color: var(--gray); }
+  .tag-class { background: #FBEAF0; color: #72243E; }
+  .tag-polity { background: var(--purple-light); color: var(--purple-dark); }
+  .tag-economy { background: var(--blue-light); color: var(--blue); }
+  .tag-reasoning { background: var(--coral-light); color: var(--coral); }
+
+  .note-card { margin: 14px 20px 0; background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 14px; display: none; }
+  .note-title { font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
+  .note-text { font-size: 13px; color: var(--text); line-height: 1.6; }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; }
+  .empty-title { font-size: 15px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+  .empty-desc { font-size: 13px; line-height: 1.5; }
+
+  .auto-badge { display: inline-block; background: #E1F5EE; color: #0F6E56; font-size: 11px; padding: 3px 10px; border-radius: 99px; margin-left: 8px; vertical-align: middle; }
+
+  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--text); color: #fff; font-size: 13px; padding: 10px 20px; border-radius: 99px; transition: transform 0.3s cubic-bezier(0.4,0,0.2,1); z-index: 999; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-label">Monitor View</div>
+  <div class="header-title">Her Study Dashboard</div>
+  <div class="header-sub">Group 1 Exam Prep Tracker</div>
+  <div class="last-refresh" id="lastRefresh">Never refreshed</div>
+</div>
+
+<div id="setupBanner" class="setup-banner" style="display:none;">
+  <p>🔗 Paste your <strong>Google Apps Script Web App URL</strong> to start monitoring her progress live:</p>
+  <input type="text" id="urlInput" placeholder="https://script.google.com/macros/s/..." />
+  <button onclick="saveUrl()">Connect Dashboard</button>
+</div>
+
+<div class="refresh-bar">
+  <button class="refresh-btn" id="refreshBtn" onclick="fetchData()">
+    <span id="refreshIcon">↻</span> Refresh now
+    <span class="auto-badge">Auto every 5 min</span>
+  </button>
+</div>
+
+<div id="mainContent">
+  <div class="empty-state">
+    <div class="empty-icon">📡</div>
+    <div class="empty-title">Waiting for data</div>
+    <div class="empty-desc">Once she opens her tracker and marks a slot,<br>her progress will appear here.</div>
+  </div>
+</div>
+
+<div class="note-card" id="noteCard">
+  <div class="note-title">📝 Her notes today</div>
+  <div class="note-text" id="noteText"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SLOTS = [
+  { id:'s1', time:'6:00 – 7:00 AM', name:'Revision + Newspaper', tag:'general', tagLabel:'General' },
+  { id:'s2', time:'8:30 AM – 12:00 PM', name:'RC Reddy class', tag:'class', tagLabel:'Coaching' },
+  { id:'s3', time:'12:00 – 2:30 PM', name:'Lunch & rest break', tag:'break', tagLabel:'Break' },
+  { id:'s4', time:'2:30 – 3:15 PM', name:'Polity notes', tag:'polity', tagLabel:'Polity' },
+  { id:'s5', time:'3:15 – 4:45 PM', name:'Polity – Lakshmikanth', tag:'polity', tagLabel:'Polity' },
+  { id:'s6', time:'5:00 – 5:45 PM', name:'Economy notes', tag:'economy', tagLabel:'Economy' },
+  { id:'s7', time:'5:45 – 7:30 PM', name:'Economy NCERT', tag:'economy', tagLabel:'Economy' },
+  { id:'s8', time:'7:30 – 8:30 PM', name:'Dinner break', tag:'break', tagLabel:'Break' },
+  { id:'s9', time:'8:30 – 10:30 PM', name:'Reasoning & Aptitude', tag:'reasoning', tagLabel:'Reasoning' },
+];
+const STUDY_MINS = { s1:60, s2:210, s3:0, s4:45, s5:90, s6:45, s7:105, s8:0, s9:120 };
+
+let WEB_APP_URL = localStorage.getItem('g1_webapp_url') || '';
+
+function saveUrl() {
+  const val = document.getElementById('urlInput').value.trim();
+  if (!val.startsWith('https://script.google.com')) { showToast('Invalid URL'); return; }
+  WEB_APP_URL = val;
+  localStorage.setItem('g1_webapp_url', val);
+  document.getElementById('setupBanner').style.display = 'none';
+  fetchData();
+}
+
+async function fetchData() {
+  if (!WEB_APP_URL) return;
+  const btn = document.getElementById('refreshBtn');
+  const icon = document.getElementById('refreshIcon');
+  btn.classList.add('loading');
+  icon.className = 'spin';
+  icon.textContent = '↻';
+
+  try {
+    const res = await fetch(WEB_APP_URL + '?action=load', { cache: 'no-store' });
+    const data = await res.json();
+    const now = new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+    document.getElementById('lastRefresh').textContent = 'Last updated: ' + now;
+
+    if (!data.found) {
+      document.getElementById('mainContent').innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">⏳</div>
+          <div class="empty-title">No data yet today</div>
+          <div class="empty-desc">She hasn't marked any slots yet.<br>Check back after her morning session!</div>
+        </div>`;
+      showToast('No activity recorded today yet');
+    } else {
+      renderDashboard(data);
+    }
+  } catch(e) {
+    showToast('Could not fetch — check URL or internet');
+    document.getElementById('lastRefresh').textContent = 'Fetch failed';
+  }
+
+  btn.classList.remove('loading');
+  icon.className = '';
+  icon.textContent = '↻';
+}
+
+function renderDashboard(data) {
+  const slots = data.slots || {};
+  const done = SLOTS.filter(s => slots[s.id] === 'done');
+  const skip = SLOTS.filter(s => slots[s.id] === 'skip');
+  const mins = done.reduce((a, s) => a + STUDY_MINS[s.id], 0);
+  const pct = Math.round(done.length / SLOTS.length * 100);
+
+  let html = `
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num">${done.length}/9</div><div class="stat-lbl">Slots completed</div></div>
+      <div class="stat-card"><div class="stat-num">${Math.round(mins/60*10)/10}h</div><div class="stat-lbl">Study time</div></div>
+      <div class="stat-card"><div class="stat-num">${skip.length}</div><div class="stat-lbl">Skipped</div></div>
+      <div class="stat-card"><div class="stat-num">${pct}%</div><div class="stat-lbl">Day complete</div></div>
+    </div>
+    <div class="progress-section">
+      <div class="progress-meta">
+        <span class="progress-text">${done.length} of ${SLOTS.length} slots done</span>
+        <span class="progress-pct">${pct}%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="section-label">Slot-by-slot breakdown</div>
+    <div class="slots-list">`;
+
+  SLOTS.forEach(sl => {
+    const st = slots[sl.id] || 'pending';
+    const pillClass = st === 'done' ? 'pill-done' : st === 'skip' ? 'pill-skip' : 'pill-pending';
+    const pillText = st === 'done' ? '✓ Done' : st === 'skip' ? '– Skipped' : '○ Pending';
+    html += `
+      <div class="slot-row ${st}">
+        <div class="slot-info">
+          <div class="slot-name">${sl.name}</div>
+          <div class="slot-time">${sl.time}</div>
+          <span class="slot-tag tag-${sl.tag}">${sl.tagLabel}</span>
+        </div>
+        <span class="status-pill ${pillClass}">${pillText}</span>
+      </div>`;
+  });
+
+  html += '</div>';
+  document.getElementById('mainContent').innerHTML = html;
+
+  if (data.note) {
+    document.getElementById('noteCard').style.display = 'block';
+    document.getElementById('noteText').textContent = data.note;
+  } else {
+    document.getElementById('noteCard').style.display = 'none';
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+if (!WEB_APP_URL) {
+  document.getElementById('setupBanner').style.display = 'block';
+} else {
+  fetchData();
+  setInterval(fetchData, 5 * 60 * 1000);
+}
+</script>
+</body>
+</html>
